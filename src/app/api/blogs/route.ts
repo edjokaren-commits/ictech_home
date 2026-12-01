@@ -32,6 +32,7 @@ function normalizeSection(sec: Partial<BlogSection>, idx: number): BlogSection {
   const result: BlogSection = {
     id: (sec.id || `section-${idx + 1}`).trim() || `section-${idx + 1}`,
     heading: (sec.heading || `섹션 ${idx + 1}`).trim(),
+    imageUrl: (sec.imageUrl || "").trim() || undefined,
     paragraphs,
   };
 
@@ -76,6 +77,7 @@ function normalizeBlogPost(input: Partial<BlogPost>): BlogPost {
     category,
     title,
     excerpt: (input.excerpt || "").trim(),
+    coverImageUrl: (input.coverImageUrl || "").trim() || undefined,
     publishedAt: (input.publishedAt || today).trim(),
     readTime: (input.readTime || "5분").trim(),
     author: (input.author || "아이씨테크 기술지원팀").trim(),

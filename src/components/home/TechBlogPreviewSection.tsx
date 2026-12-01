@@ -52,6 +52,16 @@ export default function TechBlogPreviewSection({
                   </span>
                 </div>
 
+                {post.coverImageUrl && (
+                  <div className="mt-4 aspect-[16/9] overflow-hidden rounded-xl border border-slate-800 bg-white">
+                    <img
+                      src={post.coverImageUrl}
+                      alt={post.title}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                )}
+
                 <h3 className="mt-4 text-lg font-bold leading-snug text-white transition group-hover:text-sky-400">
                   {post.title}
                 </h3>

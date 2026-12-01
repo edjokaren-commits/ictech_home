@@ -32,3 +32,48 @@
   background-size: 32px 32px;
 }
 
+@keyframes ieiFadeInUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ieiBackInLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-48px, 0, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ieiLightSpeedInLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-36px, 0, 0) skewX(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg);
+  }
+}
+
+.animate-iei-fade-up {
+  animation: ieiFadeInUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-iei-back-left {
+  animation: ieiBackInLeft 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-iei-speed-left {
+  animation: ieiLightSpeedInLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+

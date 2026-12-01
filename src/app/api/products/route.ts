@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import {
   addOrUpdateProduct,
   getAllProducts,
+  reorderProducts,
   resetDefaultProducts,
   saveAllProducts,
 } from "@/lib/products-store";
@@ -51,6 +52,10 @@ function normalizeProduct(input: Partial<Product>): Product {
     externalUrl: (input.externalUrl ?? "").trim() || undefined,
     imageUrl: (input.imageUrl ?? "").trim() || undefined,
     datasheetUrl: (input.datasheetUrl ?? "").trim() || undefined,
+    sortOrder:
+      typeof input.sortOrder === "number" && Number.isFinite(input.sortOrder)
+        ? input.sortOrder
+        : undefined,
   };
 }
 
@@ -105,6 +110,15 @@ export async function PUT(request: Request) {
     const body = await request.json();
     if (body?.action === "reset") {
       const products = await resetDefaultProducts();
+      revalidatePath("/");
+      revalidatePath("/products");
+      revalidatePath("/admin/products");
+      return NextResponse.json({ products });
+    }
+    if (body?.action === "reorder" && Array.isArray(body?.orderedSlugs)) {
+      const products = await reorderProducts(
+        body.orderedSlugs.filter((s: unknown): s is string => typeof s === "string")
+      );
       revalidatePath("/");
       revalidatePath("/products");
       revalidatePath("/admin/products");

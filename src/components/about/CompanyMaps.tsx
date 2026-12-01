@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   Check,
   Copy,
+  Expand,
   ExternalLink,
   Mail,
   MapPin,
@@ -11,11 +12,13 @@ import {
   Phone,
   Printer,
   Train,
+  X,
 } from "lucide-react";
 import { COMPANY_INFO } from "@/data/company";
 
 export default function CompanyMaps() {
   const [copied, setCopied] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const naverSearchUrl = `https://map.naver.com/p/search/${encodeURIComponent(
     "서울 구로구 디지털로30길 31 코오롱빌란트2차"
@@ -45,7 +48,7 @@ export default function CompanyMaps() {
         </p>
       </div>
 
-      {/* Interactive Naver Map Link Card (no static legacy-map.gif) */}
+      {/* Naver Map Card */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {/* Top Naver Header Bar */}
         <div className="flex flex-col justify-between gap-3 border-b border-slate-200 bg-emerald-50/80 px-5 py-4 sm:flex-row sm:items-center">
@@ -80,109 +83,83 @@ export default function CompanyMaps() {
           </div>
         </div>
 
-        {/* Clean Interactive Vector Map Canvas + Location Overlay Card */}
-        <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden bg-slate-50 p-6 sm:min-h-[380px] sm:p-8">
-          {/* Vector street schematic background */}
-          <svg
-            viewBox="0 0 900 380"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80"
-            preserveAspectRatio="xMidYMid slice"
-            fill="none"
+        {/* Map Image Area (Full visibility without cropping labels) */}
+        <div className="relative bg-slate-50 p-3 sm:p-5">
+          <div
+            onClick={() => setLightboxOpen(true)}
+            className="group relative mx-auto flex max-w-5xl cursor-zoom-in items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
           >
-            <rect width="900" height="380" fill="#F8FAFC" />
-            {/* Major roads */}
-            <path d="M0 95 L900 135" stroke="#E2E8F0" strokeWidth="26" />
-            <path d="M0 95 L900 135" stroke="#CBD5E1" strokeWidth="1.5" strokeDasharray="6 6" />
-            <path d="M220 0 L220 380" stroke="#E2E8F0" strokeWidth="20" />
-            <path d="M560 0 L560 380" stroke="#E2E8F0" strokeWidth="22" />
-            <path d="M220 250 L720 250" stroke="#E2E8F0" strokeWidth="18" />
-            <path d="M740 0 L790 380" stroke="#E2E8F0" strokeWidth="24" />
-            {/* Subway line 2 */}
-            <path d="M520 20 Q650 85 880 120" stroke="#10B981" strokeWidth="4" strokeOpacity="0.65" />
-            <circle cx="670" cy="78" r="8" fill="#10B981" />
-            <rect x="615" y="45" width="136" height="22" rx="6" fill="#065F46" />
-            <text x="683" y="60" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="bold">
-              2호선 구로디지털단지역
-            </text>
-            {/* Walking route */}
-            <path
-              d="M670 86 L670 160 L450 160 L450 190"
-              stroke="#059669"
-              strokeWidth="2.5"
-              strokeDasharray="5 5"
+            <img
+              src="/images/about/map.png"
+              alt="(주)아이씨테크 본사 위치 안내 지도 - 서울 구로구 디지털로30길 31 코오롱빌란트2차"
+              className="max-h-[520px] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
             />
-            {/* Building block */}
-            <rect x="385" y="165" width="130" height="68" rx="8" fill="#DBEAFE" stroke="#2563EB" strokeWidth="2" />
-            <text x="450" y="203" textAnchor="middle" fill="#1E3A8A" fontSize="12" fontWeight="bold">
-              코오롱빌란트 2차
-            </text>
-          </svg>
 
-          {/* Top status badge */}
-          <div className="relative z-10 flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 shadow-xs">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-600" />
-              </span>
-              구로디지털단지역 3번 출구 · 코오롱빌란트2차 1210호
-            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxOpen(true);
+              }}
+              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-white shadow-md backdrop-blur-xs transition hover:bg-emerald-600"
+            >
+              <Expand className="h-3.5 w-3.5" />
+              지도 확대 보기
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Address & Quick Actions Bar */}
+        <div className="flex flex-col justify-between gap-4 border-t border-slate-200 bg-white px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600">
+              <MapPin className="h-3.5 w-3.5" />
+              (주)아이씨테크 본사 위치
+            </div>
+            <h3 className="mt-1 text-base font-bold text-slate-900 sm:text-lg">
+              {COMPANY_INFO.address}
+            </h3>
+            <p className="mt-0.5 font-mono text-xs text-slate-500">
+              {COMPANY_INFO.naverMapUrl}
+            </p>
           </div>
 
-          {/* Floating Address & Naver Link Card */}
-          <div className="relative z-10 mt-20 max-w-xl rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-lg backdrop-blur-xs sm:p-6">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600">
-                  <MapPin className="h-3.5 w-3.5" />
-                  (주)아이씨테크 본사 위치
-                </div>
-                <h3 className="mt-1.5 text-base font-bold text-slate-900 sm:text-lg">
-                  {COMPANY_INFO.address}
-                </h3>
-                <p className="mt-1 font-mono text-xs text-slate-500">
-                  {COMPANY_INFO.naverMapUrl}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleCopyAddress}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    복사 완료
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    주소 복사
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2.5 border-t border-slate-100 pt-4">
-              <a
-                href={COMPANY_INFO.naverMapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 sm:flex-none"
-              >
-                네이버 지도에서 바로 보기
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-              <a
-                href={naverSearchUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:flex-none"
-              >
-                대중교통 · 자동차 길찾기
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyAddress}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  복사 완료
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  주소 복사
+                </>
+              )}
+            </button>
+            <a
+              href={COMPANY_INFO.naverMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+            >
+              네이버 지도에서 바로 보기
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={naverSearchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              대중교통 · 자동차 길찾기
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
           </div>
         </div>
       </div>
@@ -224,6 +201,47 @@ export default function CompanyMaps() {
           </div>
         </div>
       </div>
+
+      {/* Lightbox Zoom Modal */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-xs"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <div
+            className="relative max-h-[92vh] w-full max-w-5xl rounded-2xl bg-white p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="닫기"
+              onClick={() => setLightboxOpen(false)}
+              className="absolute right-3 top-3 rounded-full bg-slate-900 p-2 text-white transition hover:bg-emerald-600"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <div className="flex max-h-[80vh] items-center justify-center overflow-hidden p-2">
+              <img
+                src="/images/about/map.png"
+                alt="(주)아이씨테크 본사 위치 안내 지도 확대"
+                className="max-h-[76vh] w-full object-contain"
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs text-slate-600 sm:text-sm">
+              <span className="font-semibold text-slate-900">{COMPANY_INFO.address}</span>
+              <a
+                href={COMPANY_INFO.naverMapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
+              >
+                네이버 지도에서 열기
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

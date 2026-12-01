@@ -9,12 +9,15 @@ import {
   PROCESS_STEPS,
 } from "@/data/company";
 import CompanyMaps from "@/components/about/CompanyMaps";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "회사소개 · 연혁 · 오시는 길 | (주)아이씨테크",
   description:
-    "1997년 설립, 대만 IEI 공식 파트너 (주)아이씨테크로 사명 변경, 주요 납품 실적, 구로구 코오롱빌란트2차 본사 오시는 길(네이버 지도)을 안내합니다.",
-};
+    "1997년 설립, 대만 IEI 공식 파트너 (주)아이씨테크. 산업용 컴퓨터 및 산업용 메인보드 공급 실적, 연혁, 구로구 코오롱빌란트2차 본사 오시는 길을 안내합니다.",
+  path: "/about",
+  keywords: ["아이씨테크 회사소개", "산업용 컴퓨터 전문 기업", "IEI 공식 파트너"],
+});
 
 export default function AboutPage() {
   return (

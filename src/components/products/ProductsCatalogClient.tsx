@@ -47,7 +47,7 @@ export default function ProductsCatalogClient({
   }, [initialCategory]);
 
   const filteredProducts = useMemo(() => {
-    return initialProducts.filter((product) => {
+    const matched = initialProducts.filter((product) => {
       const matchCategory =
         selectedCategory === "all" || product.category === selectedCategory;
       const matchTag =
@@ -61,6 +61,20 @@ export default function ProductsCatalogClient({
         product.badges.some((b) => b.toLowerCase().includes(q));
       return matchCategory && matchTag && matchQuery;
     });
+
+    return matched
+      .map((item, idx) => ({ item, idx }))
+      .sort((a, b) => {
+        const aHas = typeof a.item.sortOrder === "number" && Number.isFinite(a.item.sortOrder);
+        const bHas = typeof b.item.sortOrder === "number" && Number.isFinite(b.item.sortOrder);
+        if (aHas && bHas && a.item.sortOrder !== b.item.sortOrder) {
+          return (a.item.sortOrder as number) - (b.item.sortOrder as number);
+        }
+        if (aHas && !bHas) return -1;
+        if (!aHas && bHas) return 1;
+        return a.idx - b.idx;
+      })
+      .map(({ item }) => item);
   }, [initialProducts, selectedCategory, selectedTag, query]);
 
   return (

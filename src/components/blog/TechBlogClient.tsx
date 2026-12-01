@@ -97,6 +97,16 @@ export default function TechBlogClient({
                   </span>
                 </div>
 
+                {post.coverImageUrl && (
+                  <div className="mt-4 aspect-[16/9] overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
+                    <img
+                      src={post.coverImageUrl}
+                      alt={post.title}
+                      className="h-full w-full object-contain bg-white"
+                    />
+                  </div>
+                )}
+
                 <h2 className="mt-4 text-xl font-bold leading-snug text-slate-900 group-hover:text-blue-600">
                   {post.title}
                 </h2>

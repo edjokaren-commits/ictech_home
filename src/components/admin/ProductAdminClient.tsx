@@ -16,6 +16,9 @@ import {
   LogOut,
   SlidersHorizontal,
   Lock,
+  ChevronUp,
+  ChevronDown,
+  Save,
 } from "lucide-react";
 import {
   type HeroSettings,
@@ -86,6 +89,8 @@ export default function ProductAdminClient({
   const [uploading, setUploading] = useState(false);
   const [uploadingDatasheet, setUploadingDatasheet] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [orderDirty, setOrderDirty] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
   const [showJsonImport, setShowJsonImport] = useState(false);
   const [jsonInput, setJsonInput] = useState("");
 
@@ -355,6 +360,61 @@ export default function ProductAdminClient({
     await fetch("/api/admin/logout", { method: "POST" });
     router.push("/");
     router.refresh();
+  };
+
+  const moveProduct = (slug: string, direction: -1 | 1) => {
+    setProducts((prev) => {
+      const idx = prev.findIndex((p) => p.slug === slug);
+      const targetIdx = idx + direction;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      next.splice(targetIdx, 0, moved);
+      return next;
+    });
+    setOrderDirty(true);
+  };
+
+  const moveProductToPosition = (slug: string, oneBasedPos: number) => {
+    if (!Number.isFinite(oneBasedPos)) return;
+    setProducts((prev) => {
+      const idx = prev.findIndex((p) => p.slug === slug);
+      if (idx < 0) return prev;
+      const clamped = Math.max(0, Math.min(prev.length - 1, Math.round(oneBasedPos) - 1));
+      if (clamped === idx) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      next.splice(clamped, 0, moved);
+      return next;
+    });
+    setOrderDirty(true);
+  };
+
+  const handleSaveOrder = async () => {
+    setSavingOrder(true);
+    try {
+      const res = await fetch("/api/products", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reorder",
+          orderedSlugs: products.map((p) => p.slug),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "순서 저장 중 오류가 발생했습니다.");
+        return;
+      }
+      setProducts(data.products);
+      setOrderDirty(false);
+      showToast("제품 노출 순서가 저장되었습니다. (/products 카탈로그에 즉시 반영)");
+      router.refresh();
+    } catch {
+      showToast("순서 저장 중 오류가 발생했습니다.");
+    } finally {
+      setSavingOrder(false);
+    }
   };
 
   return (
@@ -855,6 +915,61 @@ export default function ProductAdminClient({
     router.refresh();
   };
 
+  const moveProduct = (slug: string, direction: -1 | 1) => {
+    setProducts((prev) => {
+      const idx = prev.findIndex((p) => p.slug === slug);
+      const targetIdx = idx + direction;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      next.splice(targetIdx, 0, moved);
+      return next;
+    });
+    setOrderDirty(true);
+  };
+
+  const moveProductToPosition = (slug: string, oneBasedPos: number) => {
+    if (!Number.isFinite(oneBasedPos)) return;
+    setProducts((prev) => {
+      const idx = prev.findIndex((p) => p.slug === slug);
+      if (idx < 0) return prev;
+      const clamped = Math.max(0, Math.min(prev.length - 1, Math.round(oneBasedPos) - 1));
+      if (clamped === idx) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      next.splice(clamped, 0, moved);
+      return next;
+    });
+    setOrderDirty(true);
+  };
+
+  const handleSaveOrder = async () => {
+    setSavingOrder(true);
+    try {
+      const res = await fetch("/api/products", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reorder",
+          orderedSlugs: products.map((p) => p.slug),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "순서 저장 중 오류가 발생했습니다.");
+        return;
+      }
+      setProducts(data.products);
+      setOrderDirty(false);
+      showToast("제품 노출 순서가 저장되었습니다. (/products 카탈로그에 즉시 반영)");
+      router.refresh();
+    } catch {
+      showToast("순서 저장 중 오류가 발생했습니다.");
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
   return (
                   <button
                     key={tag}
@@ -957,12 +1072,34 @@ export default function ProductAdminClient({
 
         {/* Right: Installed Products Manager */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <h2 className="text-lg font-bold text-slate-900">설치된 제품 목록</h2>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-700">
-              {products.length}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-bold text-slate-900">설치된 제품 목록</h2>
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-700">
+                {products.length}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              disabled={!orderDirty || savingOrder}
+              onClick={handleSaveOrder}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                orderDirty
+                  ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700"
+                  : "border border-slate-200 bg-slate-50 text-slate-400"
+              } disabled:cursor-not-allowed`}
+            >
+              <Save className="h-3.5 w-3.5" />
+              {savingOrder ? "저장 중..." : orderDirty ? "순서 변경됨 · 저장" : "순서 저장됨"}
+            </button>
           </div>
+
+          {orderDirty && (
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+              노출 순서가 변경되었습니다. 우측 상단 <strong>순서 변경됨 · 저장</strong> 버튼을 눌러야 홈페이지에 반영됩니다.
+            </div>
+          )}
 
           <div className="relative mt-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -970,58 +1107,97 @@ export default function ProductAdminClient({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="등록된 모델 검색..."
+              placeholder="등록된 모델 검색... (순서 변경 시 검색어 비움)"
               className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs"
             />
           </div>
 
           <div className="mt-4 max-h-[720px] space-y-2.5 overflow-y-auto pr-1">
-            {filtered.map((item) => (
-              <div
-                key={item.slug}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:border-blue-200"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-blue-600">
-                      {item.modelCode}
-                    </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                      {item.categoryLabel}
-                    </span>
+            {filtered.map((item) => {
+              const globalIdx = products.findIndex((p) => p.slug === item.slug);
+              const isSearching = search.trim().length > 0;
+              return (
+                <div
+                  key={item.slug}
+                  className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 p-3 transition hover:border-blue-200"
+                >
+                  <div className="flex shrink-0 items-center gap-1">
+                    <input
+                      type="number"
+                      min={1}
+                      max={products.length}
+                      disabled={isSearching}
+                      value={globalIdx + 1}
+                      onChange={(e) => moveProductToPosition(item.slug, Number(e.target.value))}
+                      title="노출 순서 번호 지정"
+                      className="w-11 rounded-md border border-slate-200 bg-slate-50 px-1 py-1 text-center font-mono text-[11px] font-bold text-slate-700 focus:border-blue-500 focus:bg-white focus:outline-none disabled:opacity-50"
+                    />
+                    <div className="flex flex-col gap-0.5">
+                      <button
+                        type="button"
+                        disabled={isSearching || globalIdx <= 0}
+                        onClick={() => moveProduct(item.slug, -1)}
+                        title="위로 이동"
+                        aria-label={`${item.modelCode} 위로 이동`}
+                        className="rounded border border-slate-200 p-0.5 text-slate-500 hover:border-blue-300 hover:text-blue-600 disabled:opacity-30"
+                      >
+                        <ChevronUp className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSearching || globalIdx >= products.length - 1}
+                        onClick={() => moveProduct(item.slug, 1)}
+                        title="아래로 이동"
+                        aria-label={`${item.modelCode} 아래로 이동`}
+                        className="rounded border border-slate-200 p-0.5 text-slate-500 hover:border-blue-300 hover:text-blue-600 disabled:opacity-30"
+                      >
+                        <ChevronDown className="h-3 w-3" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="truncate text-sm font-semibold text-slate-900">
-                    {item.name}
-                  </div>
-                </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <Link
-                    href={`/products/${item.slug}`}
-                    title="제품 페이지 보기"
-                    className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:text-blue-600"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </Link>
-                  <button
-                    type="button"
-                    title="수정"
-                    onClick={() => startEdit(item)}
-                    className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:border-blue-300 hover:text-blue-600"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    title="삭제"
-                    onClick={() => handleDelete(item.slug, item.modelCode)}
-                    className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:border-red-300 hover:text-red-600"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-blue-600">
+                        {item.modelCode}
+                      </span>
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                        {item.categoryLabel}
+                      </span>
+                    </div>
+                    <div className="truncate text-sm font-semibold text-slate-900">
+                      {item.name}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Link
+                      href={`/products/${item.slug}`}
+                      title="제품 페이지 보기"
+                      className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:text-blue-600"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      title="수정"
+                      onClick={() => startEdit(item)}
+                      className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:border-blue-300 hover:text-blue-600"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title="삭제"
+                      onClick={() => handleDelete(item.slug, item.modelCode)}
+                      className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:border-red-300 hover:text-red-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

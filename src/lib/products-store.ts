@@ -1,111 +1,126 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { PRODUCTS, type Product } from "@/data/products";
-import { getSupabaseAdmin } from "@/lib/supabase";
 
-function normalizeCategoryLabel(item: Product): Product {
-  return item.category === "module" && item.categoryLabel === "기타 장치"
-    ? { ...item, categoryLabel: "케이스 및 기타" }
-    : item;
+const DATA_DIR = path.join(process.cwd(), "data");
+const PRODUCTS_FILE = path.join(DATA_DIR, "products.json");
+
+let writeQueue: Promise<void> = Promise.resolve();
+
+async function ensureProductsFile(): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  try {
+    await fs.access(PRODUCTS_FILE);
+  } catch {
+    await atomicWriteJson(PRODUCTS_FILE, PRODUCTS);
+  }
+}
+
+async function atomicWriteJson(filePath: string, data: unknown): Promise<void> {
+  const run = async () => {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+    await fs.writeFile(tmpPath, JSON.stringify(data, null, 2), "utf-8");
+    await fs.rename(tmpPath, filePath);
+  };
+  writeQueue = writeQueue.then(run, run);
+  return writeQueue;
+}
+
+export function sortProductsByOrder(list: Product[]): Product[] {
+  return list
+    .map((item, idx) => ({ item, idx }))
+    .sort((a, b) => {
+      const aHas = typeof a.item.sortOrder === "number" && Number.isFinite(a.item.sortOrder);
+      const bHas = typeof b.item.sortOrder === "number" && Number.isFinite(b.item.sortOrder);
+      if (aHas && bHas) {
+        if (a.item.sortOrder !== b.item.sortOrder) {
+          return (a.item.sortOrder as number) - (b.item.sortOrder as number);
+        }
+        return a.idx - b.idx;
+      }
+      if (aHas) return -1;
+      if (bHas) return 1;
+      return a.idx - b.idx;
+    })
+    .map(({ item }) => item);
 }
 
 export async function getAllProducts(): Promise<Product[]> {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) return PRODUCTS;
-
   try {
-    const { data, error } = await supabase
-      .from("products")
-      .select("data, updated_at")
-      .order("updated_at", { ascending: false });
-
-    if (error) throw error;
-
-    if (!data || data.length === 0) {
-      await saveAllProducts(PRODUCTS);
-      return PRODUCTS;
+    await ensureProductsFile();
+    const raw = await fs.readFile(PRODUCTS_FILE, "utf-8");
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      const normalized = (parsed as Product[]).map((item) =>
+        item.category === "module" && item.categoryLabel === "기타 장치"
+          ? { ...item, categoryLabel: "케이스 및 기타" }
+          : item
+      );
+      return sortProductsByOrder(normalized);
     }
-
-    return data.map((row) => normalizeCategoryLabel(row.data as Product));
-  } catch (err) {
-    console.error("getAllProducts error:", err);
-    return PRODUCTS;
+    return sortProductsByOrder(PRODUCTS);
+  } catch {
+    return sortProductsByOrder(PRODUCTS);
   }
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) return PRODUCTS.find((p) => p.slug === slug);
-
-  try {
-    const { data, error } = await supabase
-      .from("products")
-      .select("data")
-      .eq("slug", slug)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (data?.data) return normalizeCategoryLabel(data.data as Product);
-
-    const all = await getAllProducts();
-    return all.find((p) => p.slug === slug);
-  } catch {
-    return PRODUCTS.find((p) => p.slug === slug);
-  }
+  const list = await getAllProducts();
+  return list.find((p) => p.slug === slug);
 }
 
 export async function saveAllProducts(list: Product[]): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) return;
-
-  const slugs = list.map((p) => p.slug);
-  if (slugs.length > 0) {
-    const { data: existing } = await supabase.from("products").select("slug");
-    const toDelete = (existing || [])
-      .map((r) => r.slug as string)
-      .filter((s) => !slugs.includes(s));
-    if (toDelete.length > 0) {
-      await supabase.from("products").delete().in("slug", toDelete);
-    }
-
-    const now = Date.now();
-    const rows = list.map((item, idx) => ({
-      slug: item.slug,
-      data: item,
-      updated_at: new Date(now - idx * 1000).toISOString(),
-    }));
-    const { error } = await supabase.from("products").upsert(rows, { onConflict: "slug" });
-    if (error) throw error;
-  } else {
-    await supabase.from("products").delete().neq("slug", "");
-  }
+  await atomicWriteJson(PRODUCTS_FILE, list);
 }
 
 export async function addOrUpdateProduct(product: Product): Promise<Product[]> {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) return [product, ...PRODUCTS.filter((p) => p.slug !== product.slug)];
+  const list = await getAllProducts();
+  const idx = list.findIndex((p) => p.slug === product.slug);
+  let next: Product[];
+  if (idx >= 0) {
+    next = [...list];
+    next[idx] = {
+      ...product,
+      sortOrder: product.sortOrder ?? list[idx].sortOrder,
+    };
+  } else {
+    next = [product, ...list];
+  }
+  await saveAllProducts(next);
+  return sortProductsByOrder(next);
+}
 
-  await getAllProducts();
+export async function reorderProducts(orderedSlugs: string[]): Promise<Product[]> {
+  const list = await getAllProducts();
+  const bySlug = new Map(list.map((p) => [p.slug, p]));
+  const seen = new Set<string>();
+  const reordered: Product[] = [];
 
-  const { error } = await supabase.from("products").upsert(
-    {
-      slug: product.slug,
-      data: product,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "slug" }
-  );
-  if (error) throw error;
+  for (const slug of orderedSlugs) {
+    const item = bySlug.get(slug);
+    if (item && !seen.has(slug)) {
+      seen.add(slug);
+      reordered.push({ ...item, sortOrder: reordered.length + 1 });
+    }
+  }
 
-  return getAllProducts();
+  for (const item of list) {
+    if (!seen.has(item.slug)) {
+      seen.add(item.slug);
+      reordered.push({ ...item, sortOrder: reordered.length + 1 });
+    }
+  }
+
+  await saveAllProducts(reordered);
+  return reordered;
 }
 
 export async function deleteProductBySlug(slug: string): Promise<Product[]> {
-  const supabase = getSupabaseAdmin();
-  if (!supabase) return PRODUCTS.filter((p) => p.slug !== slug);
-
-  const { error } = await supabase.from("products").delete().eq("slug", slug);
-  if (error) throw error;
-
-  return getAllProducts();
+  const list = await getAllProducts();
+  const next = list.filter((p) => p.slug !== slug);
+  await saveAllProducts(next);
+  return next;
 }
 
 export async function resetDefaultProducts(): Promise<Product[]> {

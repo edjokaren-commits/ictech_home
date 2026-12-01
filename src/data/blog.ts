@@ -1,6 +1,7 @@
 export interface BlogSection {
   id: string;
   heading: string;
+  imageUrl?: string;
   paragraphs: string[];
   callout?: {
     title: string;
@@ -17,6 +18,7 @@ export interface BlogPost {
   category: "선정 가이드" | "메인보드 · I/O" | "트러블슈팅";
   title: string;
   excerpt: string;
+  coverImageUrl?: string;
   publishedAt: string;
   readTime: string;
   author: string;

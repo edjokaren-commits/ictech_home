@@ -1,5 +1,22 @@
 [
   {
+    "id": "inq-1795504165323-fc65bd",
+    "createdAt": "2026-11-24T07:09:25.323Z",
+    "inquiryType": "custom",
+    "inquiryTypeLabel": "맞춤형 OEM/ODM",
+    "productModel": "IMBA-Q670",
+    "quantity": "1~3대 (테스트/소량)",
+    "selectedReqs": [],
+    "companyName": "test",
+    "contactName": "jo",
+    "phone": "01090324694",
+    "email": "edjo@naver.com",
+    "message": "test",
+    "recipient": "ICTY@ICTECH.CO.KR",
+    "emailStatus": "sent",
+    "emailProvider": "smtp"
+  },
+  {
     "id": "inq-1794816511065-5fb1d4",
     "createdAt": "2026-11-16T08:08:31.065Z",
     "inquiryType": "quote",

@@ -2,14 +2,22 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import ProductsCatalogClient from "@/components/products/ProductsCatalogClient";
 import { getAllProducts } from "@/lib/products-store";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "제품 라인업 | (주)아이씨테크",
+export const metadata: Metadata = buildPageMetadata({
+  title: "산업용 컴퓨터 · 산업용 메인보드 제품 라인업 | (주)아이씨테크",
   description:
-    "IMBA-R680, PCIE-RPL-Q670 등 IEI 산업용 메인보드, PICMG 1.3 CPU 카드, 팬리스 박스 PC, 랙마운트 IPC 및 패널 PC 카탈로그입니다.",
-};
+    "IMBA-R680, IMBA-ADL-Q670, KINO-ADL-H610, TANK-XM811 등 IEI 산업용 메인보드, PICMG 1.3 CPU 카드, 팬리스 임베디드 컴퓨터, 랙마운트 IPC 전체 카탈로그입니다.",
+  path: "/products",
+  keywords: [
+    "산업용 컴퓨터 라인업",
+    "산업용 메인보드 카탈로그",
+    "팬리스 임베디드 PC",
+    "PICMG 1.3 CPU 카드",
+  ],
+});
 
 export default async function ProductsPage() {
   const products = await getAllProducts();

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import ContactFormClient from "@/components/contact/ContactFormClient";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "견적 및 기술 상담 문의 | 아이씨테크(ICTech)",
+export const metadata: Metadata = buildPageMetadata({
+  title: "견적 및 기술 상담 문의 | (주)아이씨테크",
   description:
-    "산업용 컴퓨터 견적, 산업용 메인보드 장기 공급 상담, 맞춤형 OEM/ODM 제작 및 엔지니어 기술지원을 신청하세요.",
-};
+    "산업용 컴퓨터 견적, 산업용 메인보드 장기 공급 상담, 맞춤형 OEM/ODM 제작 및 전담 엔지니어 기술지원을 신청하세요.",
+  path: "/contact",
+  keywords: ["산업용 컴퓨터 견적", "산업용 메인보드 문의", "OEM ODM 맞춤 제작"],
+});
 
 export default function ContactPage() {
   return (

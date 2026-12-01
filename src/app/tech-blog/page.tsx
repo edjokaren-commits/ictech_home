@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import TechBlogClient from "@/components/blog/TechBlogClient";
 import { getAllBlogPosts } from "@/lib/blog-store";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "기술지원 블로그 | 아이씨테크(ICTech)",
+export const metadata: Metadata = buildPageMetadata({
+  title: "기술지원 블로그 · 산업용 컴퓨팅 가이드 | (주)아이씨테크",
   description:
-    "산업용 컴퓨터 선정 가이드, RS-232/422/485 핀맵, Windows IoT UWF 전원 보호 등 아이씨테크 엔지니어의 실무 기술 자료입니다.",
-};
+    "산업용 컴퓨터 선정 가이드, 산업용 메인보드 EOL·수명 관리, RS-232/422/485 시리얼 통신, Windows IoT UWF 전원 보호 등 엔지니어 실무 기술 자료입니다.",
+  path: "/tech-blog",
+  keywords: [
+    "산업용 컴퓨터 기술블로그",
+    "산업용 메인보드 EOL",
+    "스마트팩토리 팬리스 PC",
+  ],
+});
 
 export default async function TechBlogPage() {
   const posts = await getAllBlogPosts();
